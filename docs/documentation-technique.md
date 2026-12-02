@@ -162,7 +162,7 @@ Le `Makefile` regroupe les commandes du quotidien (`make help` les liste). La CI
 
 **Existant.** Le projet contenait un Dockerfile unique à la racine, avec cinq cibles : `front-build` et `back-build` (compilation), `front` (Caddy installé par `apk` sur Alpine), `back` (JAR sur un JRE 21) et `standalone` (front et back dans **un seul conteneur**, lancés par `supervisord`). Il présentait les défauts listés au §1 : image de base en fin de vie, versions non figées, mauvais port exposé, exécution en `root`.
 
-**Choix retenu : un Dockerfile par composant** (`back/Dockerfile`, `front/Dockerfile`, chacun avec son `.dockerignore`), validé avec le mentor :
+**Choix retenu : un Dockerfile par composant** (`back/Dockerfile`, `front/Dockerfile`, chacun avec son `.dockerignore`) :
 - **lisibilité** : chaque fichier ne décrit qu'un composant ;
 - **sécurité** : le contexte de build se limite au dossier du composant ;
 - **évolutivité** : la partie 2 du projet ajoute des services (Elasticsearch, Kibana) au même `docker-compose.yml` sans restructuration.
@@ -203,7 +203,7 @@ make down    # arrête les conteneurs (les données restent sur le volume)
 
 ### 3.3 Plan de déploiement
 
-Orion n'ayant pas de serveur de production dans le cadre de ce projet, le déploiement repose sur les **images publiées** sur GitHub Container Registry et sur une procédure Docker Compose applicable sur n'importe quel serveur.
+Le déploiement repose sur les **images publiées** sur GitHub Container Registry et sur une procédure Docker Compose, applicable sur le serveur de production comme sur tout hôte Docker.
 
 | Déclencheur | Workflow | Images publiées | Usage |
 |---|---|---|---|
@@ -223,7 +223,7 @@ Avant toute publication, les images passent le test de fumée et la porte Trivy 
 
 En cas de problème, la version précédente se redéploie avec la même procédure (`TAG=<version précédente>`).
 
-**Choix justifiés par les mesures** : le test de fumée et la porte Trivy ont bloqué des publications réelles (§5.1) ; le délai de mise en production médian est de quelques dizaines de minutes (§6.1), ce qui permet de publier petit et souvent. Dépôt et images sont publics pour la formation ; dans un contexte réel ils seraient privés et le serveur s'authentifierait avec un jeton en lecture seule.
+**Choix justifiés par les mesures** : le test de fumée et la porte Trivy ont bloqué des publications réelles (§5.1) ; le délai de mise en production médian est de quelques dizaines de minutes (§6.1), ce qui permet de publier petit et souvent. Dépôt et images sont aujourd'hui publics ; recommandation : les rendre privés, le serveur s'authentifiant alors auprès de GHCR avec un jeton en lecture seule.
 
 ## 4. Plan de testing périodique
 
