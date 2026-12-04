@@ -147,8 +147,12 @@ jobs:
     name: SonarQube Cloud
     needs: [back, front]
     runs-on: ubuntu-latest
+    # Runs on main (push, nightly, manual) and on pull requests: the SonarQube Cloud free plan analyses only the
+    # main branch and PRs that target it. A push to another branch is analysed through its pull request.
     # Pull requests from forks get no secrets (no SONAR_TOKEN): skip instead of failing. Reviewed manually.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+      || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
     steps:
       - uses: actions/checkout@v7
         with:
