@@ -285,18 +285,18 @@ Ce plan suit un principe simple : **identifier, évaluer, recommander, remonter*
 
 ### 5.1 Résultats SonarQube
 
-| Mesure | Première analyse (22/11/2026) | État actuel (24/11/2026) |
+| Mesure | Première analyse (22/11/2026) | État actuel (04/12/2026) |
 |---|---|---|
-| Lignes analysées | 1 412 | 2 039 |
+| Lignes analysées | 1 412 | 2 145 |
 | **Vulnérabilités** | 6 (note de sécurité **C**) | **0** (note **A**) |
 | Security hotspots | 0 | 0 |
 | **Bugs** | 20 (note de fiabilité C) | 20 (C) |
-| Code smells | 9 (maintenabilité A) | 12 (A, environ 50 min de dette) |
-| Couverture | 28,4 % | **38,2 %** (lignes 41,9 %, branches 13,8 %) |
+| Code smells | 9 (maintenabilité A) | 11 (A, environ 50 min de dette) |
+| Couverture | 28,4 % | **44,5 %** (lignes 47,1 %, branches 27,6 %) |
 | Duplication | 1,6 % | **1,1 %** |
-| Complexité (cyclomatique / cognitive) | 114 / 18 | 113 / 18 |
+| Complexité (cyclomatique / cognitive) | 114 / 18 | 171 / 84, dont 58 / 66 pour le script `dora.py` (application seule : 113 / 18) |
 
-Les 6 vulnérabilités de départ sont toutes corrigées : quatre dans l'ancien Dockerfile (remplacé), dépendances Gradle non verrouillées (`gradle.lockfile`), feuille de style chargée sans contrôle d'intégrité (empreinte SRI). La duplication est négligeable. La complexité se concentre dans `person-details.component.ts` (21) et `Person.java` (17), qui sont aussi peu couverts (27 % et 45 %). La couverture reste faible sur les services du front (12 à 15 %).
+Les 6 vulnérabilités de départ sont toutes corrigées : quatre dans l'ancien Dockerfile (remplacé), dépendances Gradle non verrouillées (`gradle.lockfile`), feuille de style chargée sans contrôle d'intégrité (empreinte SRI). La duplication est négligeable. Hors script `dora.py` (outil de mesure, exclu de la couverture), la complexité de l'application se concentre dans `person-details.component.ts` (21, couvert à 27 %) et `Person.java` (17, couvert à 68 % grâce aux tests ajoutés avec la correction du §5.3). La couverture reste faible sur les services du front (12 à 15 %).
 
 **Alertes prioritaires.** Il ne reste aucune vulnérabilité : les alertes restantes sont des **bugs** (risque de mauvais fonctionnement) et des **code smells** (maintenabilité), qu'il ne faut pas confondre avec des failles. Elles sont classées par impact, en croisant avec ce que le monitoring a observé (§6.3).
 
@@ -384,7 +384,7 @@ Calcul reproductible par `make dora` (`scripts/dora.py`), qui lit l'historique G
 | KPI | Source | Mesure | Valeur | Objectif | Seuil d'alerte |
 |---|---|---|---|---|---|
 | **K1 Durée de la CI** | Pipeline | Durée d'une exécution sur pull request (back, front, SonarQube) | Médiane **2,4 min**, max 3,3 min (back 0,6 ; front 0,7 ; SonarQube 1,4) | < 5 min | > 10 min |
-| **K2 Qualité** | Pipeline | Taux de réussite de la *quality gate*, couverture, vulnérabilités | **88 %** (43/49), couverture 38,2 %, 0 vulnérabilité | > 90 %, couverture en hausse, 0 vulnérabilité | Gate en échec sur `main`, vulnérabilité > 0 |
+| **K2 Qualité** | Pipeline | Taux de réussite de la *quality gate*, couverture, vulnérabilités | **88 %** (43/49), couverture 44,5 %, 0 vulnérabilité | > 90 %, couverture en hausse, 0 vulnérabilité | Gate en échec sur `main`, vulnérabilité > 0 |
 | **K3 Taux d'erreur** | Application | Part des requêtes en 4xx et 5xx | Back **5,1 %** (dont 2,3 % de 5xx) ; front 0 % | 5xx < 0,1 % | 5xx > 1 % sur 5 min |
 | **K4 Temps de réponse** | Application | Médiane et 95ᵉ percentile de l'API | **14 ms / 54 ms** (p95 ≈ 90 ms pendant le pic) | p95 < 200 ms | p95 > 500 ms sur 5 min |
 | **K5 Volume et pics** | Application | Requêtes par minute, logs ERROR et WARN | Médiane **210 req/min**, pic **1 058 req/min** (69 req/s) ; 8 ERROR, 15 WARN | Pas d'ERROR | ERROR > 0 sur 5 min |
@@ -473,7 +473,7 @@ Le pipeline a aussi servi à corriger l'existant : Spring Boot 3.2 → 4.2, Angu
 **Gains observés.**
 - **Rapidité** : 7,8 déploiements par jour, délai de mise en production médian de 38 minutes, CI de 2,4 minutes par pull request (§6).
 - **Fiabilité et sécurité** : vulnérabilités SonarQube 6 → 0 (note C → A), npm 90 → 0, vulnérabilités critiques du JAR 9 → 0, sans exception acceptée. Les 3 échecs sur `main` sont des publications **bloquées avant la production** par Trivy.
-- **Qualité** : chaque nouvelle ligne doit être couverte à 80 % ; couverture globale 28,4 % → 38,2 % ; *quality gate* réussie à 88 %, chaque échec correspondant à un défaut réel arrêté avant fusion.
+- **Qualité** : chaque nouvelle ligne doit être couverte à 80 % ; couverture globale 28,4 % → 44,5 % ; *quality gate* réussie à 88 %, chaque échec correspondant à un défaut réel arrêté avant fusion.
 - **Observabilité** : erreurs et performances visibles en temps réel ; le croisement des logs et de SonarQube a mené à une correction concrète.
 
 **Recommandations pour les itérations suivantes** (par ordre de priorité)
@@ -539,7 +539,7 @@ L'image du front est un peu plus lourde : l'image officielle `caddy` remplace un
 
 ### Annexe D – Captures
 
-**Figure 1 – Tableau de bord SonarQube Cloud (branche `main`)** : *quality gate* passée, note de sécurité A (0 vulnérabilité), couverture 38,2 %, duplication 1,2 %.
+**Figure 1 – Tableau de bord SonarQube Cloud (branche `main`)** : *quality gate* passée, note de sécurité A (0 vulnérabilité), couverture 38,2 %, duplication 1,2 % (capture du 24/11/2026 ; état au 04/12 : couverture 44,5 %, duplication 1,1 %).
 
 ![Tableau de bord SonarQube Cloud](images/sonar-dashboard.png)
 
